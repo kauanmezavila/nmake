@@ -1,0 +1,32 @@
+<div align="center">
+  <h1>nMake</h1>
+  <p>A newer and aesthetic Make command for modern development</p>
+  <p><b>v0.1.0: The Makefile's executer</b></p>
+</div>
+
+# What it is
+
+Bored of the classical Make?
+Think that Make is not juicy?
+Think that Make only works for C projects?
+
+**nMake can solve it!**
+
+The ideia is to "recreate" the Make program but with better and prettier "interface",
+new features (like per command return status and resume), and a lot more!
+
+Obvious it can't be EXACTLY like the Make command but with new features, but i will do my best.
+
+# What it can do NOW
+
+- Read, interpret and run Makefiles (the base things like target and recipe)
+- Run commands on the default structure
+- Buffered on stream output
+- Breakpoint on failure
+- Sequential returns
+- Resume of what was runned
+
+# What it WILL do
+
+- Run commands by code (a command in code format so it can be shared)
+- Time benchmarks and status
