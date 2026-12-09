@@ -25,6 +25,7 @@ Obvious it can't be EXACTLY like the Make command but with new features, but i w
 - Breakpoint on failure
 - Sequential returns
 - Resume of what was runned
+- Variables
 
 # What it WILL do
 

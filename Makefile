@@ -1,3 +1,5 @@
+NAME = nmake
+
 install:
 	echo 'Installing nMake...'
 
@@ -7,4 +9,4 @@ clean:
 	echo 'Success'
 
 compile:
-	pipx uninstall nmake && pipx install -f . || pipx install -f .
+	pipx uninstall $(NAME) && pipx install -f . || pipx install -f .
