@@ -1,12 +1,12 @@
 NAME = nmake
-VERSION = 0.2.1
+VERSION = 0.2.3
 
-install:
+install: test clean
 	echo 'Installing nMake...'
 
 clean:
 	echo 'Cleaning...'
-	ech 'Cleaned'
+	echo 'Cleaned'
 	echo 'Success'
 
 test:

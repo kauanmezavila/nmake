@@ -1,7 +1,7 @@
 <div align="center">
   <h1>nMake</h1>
   <p>A newer and aesthetic Make command for modern development</p>
-  <p><b>v0.2.2: The Makefile's executer</b></p>
+  <p><b>v0.2.3: The Makefile's executer</b></p>
 </div>
 
 # What it is
@@ -27,6 +27,7 @@ Obvious it can't be EXACTLY like the Make command but with new features, but i w
 - Resume of what was runned
 - Variables
 - Time benchmarks and status
+- Target depencies (internal targets only)
 
 # What it WILL do
 

@@ -67,7 +67,8 @@ def main():
 
     args = parser.parse_args()
 
-    SYS_TIME = execute_instructions(args.command, parse_makefile(args.path), breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
+    INSTRUCTIONS, DEPENDENCIES = parse_makefile(args.path)
+    SYS_TIME = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
 
     print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
     print("System Time: ", format_time(SYS_TIME))
