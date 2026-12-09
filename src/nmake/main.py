@@ -2,10 +2,19 @@ import argparse
 import platform
 import textwrap
 
+from time import perf_counter_ns
+
 from .run import *
 from .engine import *
 
+def format_time(ns):
+    total_s = ns / 1_000_000_000
+    minutes, seconds = divmod(total_s, 60)
+    return f"{minutes}m{seconds:.3f}s".replace(".", ",")
+
 def main():
+    REAL_START = perf_counter_ns()
+
     parser = argparse.ArgumentParser(
         prog= "nmake",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -58,4 +67,7 @@ def main():
 
     args = parser.parse_args()
 
-    execute_instructions(args.command, parse_makefile(args.path), breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
+    SYS_TIME = execute_instructions(args.command, parse_makefile(args.path), breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
+
+    print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
+    print("System Time: ", format_time(SYS_TIME))

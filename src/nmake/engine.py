@@ -1,7 +1,8 @@
 from pathlib import Path
+from time import perf_counter_ns
 
-from run import *
-from colors import *
+from .run import *
+from .colors import *
 
 def parse_makefile(path: Path) -> dict[str, list[str]]:
     fINSTRUCTIONS = {}
@@ -39,19 +40,21 @@ def parse_makefile(path: Path) -> dict[str, list[str]]:
     return INSTRUCTIONS
 
 def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], breakpointer=False, sequencial=False, stream=True):
+    SYS_TIME = 0
+
     if not INSTRUCTIONS:
         print("[NMAKE] No instructions found on the Makefile")
-        return
+        return SYS_TIME
 
     if command not in INSTRUCTIONS:
         print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
-        return
+        return SYS_TIME
 
     steps = INSTRUCTIONS[command]
 
     if not steps:
         print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
-        return
+        return SYS_TIME
 
     total = len(steps)
     success_count = 0
@@ -66,9 +69,15 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], break
             print(f"\n{DIM}$ {step}{RESET}")
 
         if stream:
+            START = perf_counter_ns()
             result = execute_stream(step)
+            END = perf_counter_ns()
+            SYS_TIME += END - START
         else:
+            START = perf_counter_ns()
             result = execute(step)
+            END = perf_counter_ns()
+            SYS_TIME += END - START
 
         if result["success"]:
             success_count += 1
@@ -91,7 +100,7 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], break
 
             if breakpointer:
                 print(f"{BOLD}[NMAKE] Execution interrupted. {success_count}/{total} commands succeeded.{RESET}")
-                return
+                return SYS_TIME
 
     if failed_count == 0:
         print(f"\n{BOLD}[NMAKE] Success, all returned with code [{GREEN}0{RESET}]{RESET}")
@@ -102,4 +111,4 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], break
     else:
         print(f"\n{BOLD}[NMAKE] All commands failed, return with code [{RED}1{RESET}]{RESET}")
 
-parse_makefile(Path(".").resolve())
+    return SYS_TIME
