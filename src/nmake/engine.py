@@ -18,7 +18,7 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
     SAVE_STATE = ""
     SAVE_COMMANDS_CACHE = []
     for line in content.splitlines():
-        if line == "":
+        if line == "" or line.startswith("#"):
             continue
         if not line[0].isspace():
             if line.find(":") == -1 and line.find("=") == -1:
@@ -35,13 +35,18 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
 
         fINSTRUCTIONS[SAVE_STATE] = SAVE_COMMANDS_CACHE
 
+    VARIABLES_NAME = [var[0] for var in VARIABLES]
     for command, instructions in fINSTRUCTIONS.items():
         INSTRUCTIONS[command] = []
         for instruction in instructions:
             INS_CACHE = instruction
             for variable in VARIABLES:
                 INS_CACHE = INS_CACHE.replace(f"$({variable[0]})", variable[1])
-            
+
+            while VARIABLES_NAME and any(f"$({var})" in INS_CACHE for var in VARIABLES_NAME):
+                for variable in VARIABLES:
+                    INS_CACHE = INS_CACHE.replace(f"$({variable[0]})", variable[1])
+
             INSTRUCTIONS[command].append(INS_CACHE)
 
     return INSTRUCTIONS, DEPENDENCIES

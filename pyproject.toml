@@ -1,6 +1,6 @@
 [project]
 name = "nmake"
-version = "0.2.3"
+version = "0.2.4"
 description = "A new Make, for modern projects"
 readme = "README.md"
 authors = [
