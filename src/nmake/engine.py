@@ -25,7 +25,7 @@ def parse_makefile(path: Path) -> dict[str, list[str]]:
                 SAVE_STATE = line.split(":")[0]
                 SAVE_COMMANDS_CACHE = []
             else:
-                VARIABLES = [[line.split("=")[0].strip(), line.split("=")[1].strip()]]
+                VARIABLES.append([line.split("=")[0].strip(), line.split("=")[1].strip()])
         else:
             SAVE_COMMANDS_CACHE.append(line.strip())
 
@@ -34,9 +34,12 @@ def parse_makefile(path: Path) -> dict[str, list[str]]:
     for command, instructions in fINSTRUCTIONS.items():
         INSTRUCTIONS[command] = []
         for instruction in instructions:
+            INS_CACHE = instruction
             for variable in VARIABLES:
-                INSTRUCTIONS[command].append(instruction.replace(f"$({variable[0]})", variable[1]))
-
+                INS_CACHE = INS_CACHE.replace(f"$({variable[0]})", variable[1])
+            
+            INSTRUCTIONS[command].append(INS_CACHE)
+    print(INSTRUCTIONS)
     return INSTRUCTIONS
 
 def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], breakpointer=False, sequencial=False, stream=True):
