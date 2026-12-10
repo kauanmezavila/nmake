@@ -70,22 +70,43 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
     return INSTRUCTIONS, DEPENDENCIES
 
 def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPENDENCIES: dict[str, list[str]], breakpointer=False, sequencial=False, stream=True):
+    RESULT = {
+        "sys_time": 0,
+        "last_command": "",
+        "last_returncode": 0,
+        "runned": 0,
+        "success": 0,
+        "failed": 0,
+    }
+    
     def execute_command(command: str):
+        RESULT = {
+            "sys_time": 0,
+            "last_command": "",
+            "last_returncode": 0,
+            "runned": 0,
+            "success": 0,
+            "failed": 0,
+        }
+
         SYS_TIME = 0
 
         if not INSTRUCTIONS:
             print("[NMAKE] No instructions found on the Makefile")
-            return SYS_TIME
+            RESULT["sys_time"] += SYS_TIME
+            return RESULT
 
         if command not in INSTRUCTIONS:
             print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
-            return SYS_TIME
+            RESULT["sys_time"] += SYS_TIME
+            return RESULT
 
         steps = INSTRUCTIONS[command]
 
         if not steps:
             print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
-            return SYS_TIME
+            RESULT["sys_time"] += SYS_TIME
+            return RESULT
 
         total = len(steps)
         success_count = 0
@@ -104,11 +125,15 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
                 result = execute_stream(step)
                 END = perf_counter_ns()
                 SYS_TIME += END - START
+                RESULT["last_command"] = step
+                RESULT["last_returncode"] = result["returncode"]
             else:
                 START = perf_counter_ns()
                 result = execute(step)
                 END = perf_counter_ns()
                 SYS_TIME += END - START
+                RESULT["last_command"] = step
+                RESULT["last_returncode"] = result["returncode"]
 
             if result["success"]:
                 success_count += 1
@@ -131,7 +156,11 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
 
                 if breakpointer:
                     print(f"{BOLD}[NMAKE] Execution interrupted. {success_count}/{total} commands succeeded.{RESET}")
-                    return SYS_TIME
+                    RESULT["sys_time"] += SYS_TIME
+                    RESULT["runned"] += total
+                    RESULT["success"] += success_count
+                    RESULT["failed"] += failed_count
+                    return RESULT
 
         if failed_count == 0:
             print(f"\n{BOLD}[NMAKE] Success, all returned with code [{GREEN}0{RESET}]{RESET}")
@@ -142,10 +171,28 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
         else:
             print(f"\n{BOLD}[NMAKE] All commands failed, return with code [{RED}1{RESET}]{RESET}")
 
-        return SYS_TIME
+        RESULT["sys_time"] += SYS_TIME
+        RESULT["runned"] += total
+        RESULT["success"] += success_count
+        RESULT["failed"] += failed_count
+        return RESULT
 
     SYS_TIME_TOTAL = 0
     for dependency in DEPENDENCIES.get(command, []):
-        SYS_TIME_TOTAL += execute_command(dependency)
+        result = execute_command(dependency)
+        SYS_TIME_TOTAL += result["sys_time"]
+        RESULT["runned"] += result["runned"]
+        RESULT["success"] += result["success"]
+        RESULT["failed"] += result["failed"]
+        RESULT["last_command"] = result["last_command"]
+        RESULT["last_returncode"] = result["last_returncode"]
 
-    return SYS_TIME_TOTAL + execute_command(command)
+    result = execute_command(command)
+    SYS_TIME_TOTAL += result["sys_time"]
+    RESULT["sys_time"] += SYS_TIME_TOTAL
+    RESULT["runned"] += result["runned"]
+    RESULT["success"] += result["success"]
+    RESULT["failed"] += result["failed"]
+    RESULT["last_command"] = result["last_command"]
+    RESULT["last_returncode"] = result["last_returncode"]
+    return RESULT

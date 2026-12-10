@@ -1,3 +1,4 @@
+import sys
 import argparse
 import platform
 import textwrap
@@ -68,7 +69,9 @@ def main():
     args = parser.parse_args()
 
     INSTRUCTIONS, DEPENDENCIES = parse_makefile(args.path)
-    SYS_TIME = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
+    RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
 
     print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
-    print("System Time: ", format_time(SYS_TIME))
+    print("System Time: ", format_time(RESULT["sys_time"]))
+
+    sys.exit(RESULT["last_returncode"] if RESULT["last_returncode"] != 0 else 0)
