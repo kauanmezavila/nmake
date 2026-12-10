@@ -26,6 +26,13 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
 
     DEPENDENCIES = {}
 
+    INSTRUCTIONS_OS = {
+        "windows": [],
+        "linux": [],
+        "darwin": [],
+        "all": []
+    }
+
     with open(Path(path, "Makefile").resolve(), 'r', encoding='utf-8') as file:
         content = file.read()
 
@@ -44,7 +51,12 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
             if line.find(":") < line.find("=") and line.find(":") != -1 or line.find("=") == -1:
                 SAVE_STATE = line.split(":")[0]
                 target, _, dependencies = line.partition(":")
-                DEPENDENCIES[target]= dependencies.split()
+                DEPENDENCIES[target] = []
+                for dependencie in dependencies.split():
+                    if "??" in dependencie:
+                        INSTRUCTIONS_OS[dependencie.split("??")[1].lower()].append(target.strip())
+                    else:
+                        DEPENDENCIES[target].append(dependencie)
                 SAVE_COMMANDS_CACHE = []
             else:
                 VARIABLES.append([line.split("=")[0].strip(), line.split("=")[1].strip()])
@@ -66,6 +78,16 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
                     INS_CACHE = INS_CACHE.replace(f"$({variable[0]})", variable[1])
 
             INSTRUCTIONS[command].append(INS_CACHE)
+
+    INS_OS_CACHE = []
+    for command in INSTRUCTIONS.keys():
+        if command not in set([item for sublist in INSTRUCTIONS_OS.values() for item in sublist]):
+            INS_OS_CACHE.append(command)
+
+    INSTRUCTIONS_OS["all"].append(INS_OS_CACHE)
+
+    for key in INSTRUCTIONS_OS:
+        INSTRUCTIONS_OS[key] = list(INSTRUCTIONS_OS[key])
 
     return INSTRUCTIONS, DEPENDENCIES
 
@@ -102,7 +124,6 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
             return RESULT
 
         steps = INSTRUCTIONS[command]
-        print(steps)
 
         if not steps:
             print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
