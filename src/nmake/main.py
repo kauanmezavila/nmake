@@ -49,6 +49,14 @@ def main():
     )
 
     parser.add_argument(
+        "-d",
+        "--dir",
+        nargs="?",
+        default=".",
+        help="The path of the Makefile"
+    )
+
+    parser.add_argument(
         "-i",
         "--interrupt",
         action="store_true",
@@ -71,7 +79,7 @@ def main():
 
     args = parser.parse_args()
 
-    INSTRUCTIONS, DEPENDENCIES = parse_makefile(args.path)
+    INSTRUCTIONS, DEPENDENCIES = parse_makefile(args.path if args.dir == True else Path(".").resolve())
     RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
 
     print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
