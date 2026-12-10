@@ -23,11 +23,14 @@ def main():
         epilog=textwrap.dedent(f"Compiled by Pipx to {platform.machine()}-{platform.system()}-{platform.release()}\nAny problems open a Issue or email <kmlresearchlabs@gmail.com>")
     )
 
+    VERSION_TEXT = textwrap.dedent(f"\nCompiled by Pipx to {platform.machine()}-{platform.system()}-{platform.release()}\nCopyright (C) 2025-2027 KML Research Labs, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\nThis is a free app: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.")
+
     parser.add_argument(
         "-v",
         "--version",
-        action="store_true",
-        help="Shows the version"
+        action="version",
+        help="Shows the version",
+        version="KML nMake 0.2.6" + VERSION_TEXT,
     )
 
     parser.add_argument(
