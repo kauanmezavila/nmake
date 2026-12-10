@@ -1,8 +1,24 @@
+import io
+import tokenize
+
 from pathlib import Path
 from time import perf_counter_ns
 
 from .run import *
 from .colors import *
+
+def remove_comments(code: str) -> str:
+    tokens = tokenize.generate_tokens(io.StringIO(code).readline)
+
+    result = []
+
+    for token in tokens:
+        if token.type == tokenize.COMMENT:
+            continue
+
+        result.append(token)
+
+    return tokenize.untokenize(result)
 
 def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     fINSTRUCTIONS = {}
@@ -13,12 +29,14 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
     with open(Path(path, "Makefile").resolve(), 'r', encoding='utf-8') as file:
         content = file.read()
 
+    content = remove_comments(content)
+
     VARIABLES = []
 
     SAVE_STATE = ""
     SAVE_COMMANDS_CACHE = []
     for line in content.splitlines():
-        if line == "" or line.startswith("#"):
+        if line == "":
             continue
         if not line[0].isspace():
             if line.find(":") == -1 and line.find("=") == -1:
