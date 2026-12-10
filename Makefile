@@ -2,8 +2,11 @@ NAME = nmake
 VERSION = $(NAME)
 FINAL = $(VERSION)
 
-install: test clean
+install: clean
 	echo 'Installing nMake...'
+	
+compile:
+	pipx uninstall $(NAME) && pipx install -f . || pipx install -f .
 
 clean:
 	echo 'Cleaning...' 
@@ -12,6 +15,3 @@ clean:
 
 test:
 	echo "$(NAME) $(VERSION) $(FINAL)"
-
-compile:
-	pipx uninstall $(NAME) && pipx install -f . || pipx install -f .

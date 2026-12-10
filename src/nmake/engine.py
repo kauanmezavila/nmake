@@ -102,6 +102,7 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
             return RESULT
 
         steps = INSTRUCTIONS[command]
+        print(steps)
 
         if not steps:
             print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
@@ -176,6 +177,10 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
         RESULT["success"] += success_count
         RESULT["failed"] += failed_count
         return RESULT
+
+    if command not in INSTRUCTIONS:
+        if command == ".":
+            command = list(INSTRUCTIONS.keys())[1]
 
     SYS_TIME_TOTAL = 0
     for dependency in DEPENDENCIES.get(command, []):
