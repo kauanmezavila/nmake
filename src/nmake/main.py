@@ -30,7 +30,7 @@ def main():
         "--version",
         action="version",
         help="Shows the version",
-        version="KML nMake 0.2.6" + VERSION_TEXT,
+        version="KML nMake 0.3.0" + VERSION_TEXT,
     )
 
     parser.add_argument(
@@ -51,7 +51,7 @@ def main():
     parser.add_argument(
         "-i",
         "--interrupt",
-        action="store_true",
+        action="store_false",
         help="Break execution on first failure"
     )
 
@@ -69,10 +69,17 @@ def main():
         help="Buffered output (Not streamed)"
     )
 
+    parser.add_argument(
+        "-p",
+        "--pardon",
+        action="store_true",
+        help="Ignore dependency fails"
+    )
+
     args = parser.parse_args()
 
-    INSTRUCTIONS, DEPENDENCIES = parse_makefile(args.dir if args.dir else Path(".").resolve())
-    RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered)
+    INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(args.dir if args.dir else Path(".").resolve())
+    RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered, pardon=args.pardon)
 
     print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
     print("System Time: ", format_time(RESULT["sys_time"]))

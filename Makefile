@@ -8,10 +8,10 @@ install: clean ??linux
 compile:
 	pipx uninstall $(NAME) && pipx install -f . || pipx install -f .
 
-clean: ??windows
+clean: ??linux
 	echo 'Cleaning...' 
-	echo 'Cleaned'
+	ech 'Cleaned'
 	echo 'Success'
 
-test: ??darwin ??linux
+test: ??darwin ??linux # This may print "nmake" 3 times
 	echo "$(NAME) $(VERSION) $(FINAL)"

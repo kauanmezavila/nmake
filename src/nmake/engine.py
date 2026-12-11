@@ -1,5 +1,6 @@
 import io
 import tokenize
+import platform
 
 from pathlib import Path
 from time import perf_counter_ns
@@ -20,7 +21,11 @@ def remove_comments(code: str) -> str:
 
     return tokenize.untokenize(result)
 
-def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+def parse_makefile(path: Path) -> tuple[
+    dict[str, list[str]],
+    dict[str, list[str]],
+    dict[str, list[str]],
+]:
     fINSTRUCTIONS = {}
     INSTRUCTIONS = {}
 
@@ -54,7 +59,8 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
                 DEPENDENCIES[target] = []
                 for dependencie in dependencies.split():
                     if "??" in dependencie:
-                        INSTRUCTIONS_OS[dependencie.split("??")[1].lower()].append(target.strip())
+                        if dependencie.split("??")[1].lower() in INSTRUCTIONS_OS.keys():
+                            INSTRUCTIONS_OS[dependencie.split("??")[1].lower()].append(target.strip())
                     else:
                         DEPENDENCIES[target].append(dependencie)
                 SAVE_COMMANDS_CACHE = []
@@ -84,14 +90,16 @@ def parse_makefile(path: Path) -> tuple[dict[str, list[str]], dict[str, list[str
         if command not in set([item for sublist in INSTRUCTIONS_OS.values() for item in sublist]):
             INS_OS_CACHE.append(command)
 
-    INSTRUCTIONS_OS["all"].append(INS_OS_CACHE)
+    INSTRUCTIONS_OS["all"].extend(INS_OS_CACHE)
 
     for key in INSTRUCTIONS_OS:
         INSTRUCTIONS_OS[key] = list(INSTRUCTIONS_OS[key])
 
-    return INSTRUCTIONS, DEPENDENCIES
+    return INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS
 
-def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPENDENCIES: dict[str, list[str]], breakpointer=False, sequencial=False, stream=True):
+def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPENDENCIES: dict[str, list[str]], INSTRUCTIONS_OS: dict[str, list[str]], breakpointer=False, sequencial=False, stream=True, pardon=False):
+    USER_OS = INSTRUCTIONS_OS.get(platform.system().lower(), [])
+    
     RESULT = {
         "sys_time": 0,
         "last_command": "",
@@ -120,6 +128,11 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
 
         if command not in INSTRUCTIONS:
             print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
+            RESULT["sys_time"] += SYS_TIME
+            return RESULT
+
+        if command not in USER_OS and command not in INSTRUCTIONS_OS["all"]:
+            print(f"[NMAKE] '{command}' is not compatible with your OS, skipping...")
             RESULT["sys_time"] += SYS_TIME
             return RESULT
 
@@ -206,12 +219,26 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
     SYS_TIME_TOTAL = 0
     for dependency in DEPENDENCIES.get(command, []):
         result = execute_command(dependency)
-        SYS_TIME_TOTAL += result["sys_time"]
-        RESULT["runned"] += result["runned"]
-        RESULT["success"] += result["success"]
-        RESULT["failed"] += result["failed"]
-        RESULT["last_command"] = result["last_command"]
-        RESULT["last_returncode"] = result["last_returncode"]
+
+        if pardon:
+            SYS_TIME_TOTAL += result["sys_time"]
+            RESULT["runned"] += result["runned"]
+            RESULT["success"] += result["success"]
+            RESULT["failed"] += result["failed"]
+            RESULT["last_command"] = result["last_command"]
+            RESULT["last_returncode"] = result["last_returncode"]
+        else:
+            if result["failed"] >= 1:
+                SYS_TIME_TOTAL += result["sys_time"]
+                RESULT["runned"] += result["runned"]
+                RESULT["success"] += result["success"]
+                RESULT["failed"] += result["failed"]
+                RESULT["last_command"] = result["last_command"]
+                RESULT["last_returncode"] = result["last_returncode"]
+
+                print(f"{BOLD}[NMAKE] Dependency execution interrupted due to fails. {result['success']}/{result['runned']} commands succeeded.{RESET}")
+                print(f"{DIM}[NMAKE] [In order to ignore any dependency fails run with the --pardon flag]{RESET}")
+                return RESULT
 
     result = execute_command(command)
     SYS_TIME_TOTAL += result["sys_time"]
