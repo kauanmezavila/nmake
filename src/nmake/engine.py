@@ -7,6 +7,7 @@ from time import perf_counter_ns
 
 from .run import *
 from .colors import *
+from .code import *
 
 def remove_comments(code: str) -> str:
     tokens = tokenize.generate_tokens(io.StringIO(code).readline)
@@ -249,3 +250,97 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
     RESULT["last_command"] = result["last_command"]
     RESULT["last_returncode"] = result["last_returncode"]
     return RESULT
+
+def execute_code(command: str, stream=True):    
+    RESULT = {
+        "sys_time": 0,
+        "returncode": 0
+    }
+    
+    def execute_command(command: str):
+        RESULT = {
+            "sys_time": 0,
+            "returncode": 0
+        }
+
+        SYS_TIME = 0
+
+        print(f"{DIM}$ {command}{RESET}")
+
+        if stream:
+            START = perf_counter_ns()
+            result = execute_stream(command)
+            END = perf_counter_ns()
+            SYS_TIME += END - START
+            RESULT["returncode"] = result["returncode"]
+        else:
+            START = perf_counter_ns()
+            result = execute(command)
+            END = perf_counter_ns()
+            SYS_TIME += END - START
+            RESULT["returncode"] = result["returncode"]
+
+            if result["success"]:
+                if not stream and result.get("stdout"):
+                    print(result["stdout"])
+
+                print(f">>> [NMAKE] Success, return with code [{GREEN}{result['returncode']}{RESET}]\n")
+
+            else:
+                if not stream and result.get("stdout"):
+                    print(result["stdout"])
+
+                print(f">>> [NMAKE] Error, return with code [{RED}{result['returncode']}{RESET}]:")
+
+                if result.get("stderr"):
+                    print(fr"{DIM}    \{result["stderr"]}{RESET}")
+
+        RESULT["sys_time"] += SYS_TIME
+        return RESULT
+
+    SYS_TIME_TOTAL = 0
+
+    result = execute_command(smart_decode(command))
+    SYS_TIME_TOTAL += result["sys_time"]
+    RESULT["sys_time"] += SYS_TIME_TOTAL
+    RESULT["returncode"] = result["returncode"]
+    return RESULT
+
+def create_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPENDENCIES: dict[str, list[str]]):  
+    RESULT = []
+    
+    def execute_command(command: str, dependecies=False):
+        RESULT = []
+
+        if not INSTRUCTIONS:
+            print("[NMAKE] No instructions found on the Makefile")
+            return RESULT
+
+        if command not in INSTRUCTIONS:
+            print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
+            return RESULT
+
+        steps = INSTRUCTIONS[command]
+
+        if not steps:
+            print(f"[NMAKE] No instructions found for command {BLUE}{command}{RESET}")
+            return RESULT
+
+        print("- Appending dependecie..." if dependecies else "\n- Appending main command")
+        for step in steps:
+            print(f"{DIM}+ {step}{RESET}")
+            RESULT.append(step)
+
+        return RESULT
+
+    if command not in INSTRUCTIONS:
+        if command == ".":
+            command = list(INSTRUCTIONS.keys())[1]
+
+    for dependency in DEPENDENCIES.get(command, []):
+        RESULT.append(execute_command(dependency, dependecies=True))
+
+    RESULT.append(execute_command(command))
+
+    FINAL = " && ".join(x for xs in RESULT for x in xs)
+    return FINAL

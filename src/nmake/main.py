@@ -7,6 +7,7 @@ from time import perf_counter_ns
 
 from .run import *
 from .engine import *
+from .code import *
 
 def format_time(ns):
     total_s = ns / 1_000_000_000
@@ -30,7 +31,7 @@ def main():
         "--version",
         action="version",
         help="Shows the version",
-        version="KML nMake 0.3.0" + VERSION_TEXT,
+        version="KML nMake 0.4.0" + VERSION_TEXT,
     )
 
     parser.add_argument(
@@ -76,12 +77,43 @@ def main():
         help="Ignore dependency fails"
     )
 
+    parser.add_argument(
+        "-c",
+        "--code",
+        help="Run NCF codes"
+    )
+
+    parser.add_argument(
+        "-e",
+        "--encode",
+        help="Get NCF codes from your Makefiles or other"
+    )
+
     args = parser.parse_args()
 
-    INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(args.dir if args.dir else Path(".").resolve())
-    RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered, pardon=args.pardon)
+    if not args.code and not args.encode:
+        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(args.dir if args.dir else Path(".").resolve())
+        RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered, pardon=args.pardon)
 
-    print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
-    print("System Time: ", format_time(RESULT["sys_time"]))
+        print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
+        print("System Time: ", format_time(RESULT["sys_time"]))
 
-    sys.exit(RESULT["last_returncode"] if RESULT["last_returncode"] != 0 else 0)
+        sys.exit(RESULT["last_returncode"] if RESULT["last_returncode"] != 0 else 0)
+
+    elif args.code and not args.encode:
+        RESULT = execute_code(args.code, stream=args.buffered)
+
+        print("\n")
+        print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
+        print("System Time: ", format_time(RESULT["sys_time"]))
+
+        sys.exit(RESULT["returncode"] if RESULT["returncode"] != 0 else 0)
+
+    elif not args.code and args.encode:
+        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(args.dir if args.dir else Path(".").resolve())
+        RESULT = create_instructions(args.command, INSTRUCTIONS, DEPENDENCIES)
+
+        ENCODED = smart_encode(RESULT)
+        print(f"\n{BOLD}Algorithm:{RESET + GREEN}", ENCODED['algorithm'])
+        print(f"{RESET + BOLD}Size delta:{RESET + GREEN}", (ENCODED['original_size'] - ENCODED['compressed_size']), f"{RESET + DIM}{ENCODED['original_size']}/{ENCODED['compressed_size']}")
+        print(f"{RESET + BOLD}NCF Payload:{RESET}\n-{GREEN}", f"'{ENCODED['payload']}'" + RESET)

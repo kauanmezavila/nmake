@@ -10,7 +10,7 @@ compile:
 
 clean: ??linux
 	echo 'Cleaning...' 
-	ech 'Cleaned'
+	echo 'Cleaned'
 	echo 'Success'
 
 test: ??darwin ??linux # This may print "nmake" 3 times
