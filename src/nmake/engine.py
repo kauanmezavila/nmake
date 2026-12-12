@@ -215,7 +215,7 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
 
     if command not in INSTRUCTIONS:
         if command == "." and INSTRUCTIONS:
-            command = list(INSTRUCTIONS.keys())[0]
+            command = list(INSTRUCTIONS.keys())[1]
         else:
             print(f"[NMAKE] Target '{command}' not found")
             RESULT["failed"] += 1
