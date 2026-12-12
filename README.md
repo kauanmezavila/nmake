@@ -36,6 +36,8 @@ Obvious it can't be EXACTLY like the Make command but with new features, but i w
 
 # What it WILL do
 
+[Nothing for now]
+
 # nMake supported Makefile example
 
 ```makefile
@@ -49,12 +51,11 @@ install: clean ??linux
 compile:
 	pipx uninstall $(NAME) && pipx install -f . || pipx install -f .
 
-clean: ??linux
+clean: test
 	echo 'Cleaning...'
 	echo 'Cleaned'
 	echo 'Success'
 
 test: ??darwin ??linux # This may print "nmake" 3 times
 	echo "$(NAME) $(VERSION) $(FINAL)"
-
 ```
