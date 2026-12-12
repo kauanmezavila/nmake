@@ -1,7 +1,7 @@
 <div align="center">
   <h1>nMake</h1>
   <p>A newer and aesthetic Make command for modern development</p>
-  <p><b>v0.4.1: The Makefile companion</b></p>
+  <p><b>v0.4.2: The Makefile companion</b></p>
 </div>
 
 # What it is

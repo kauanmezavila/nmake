@@ -214,32 +214,42 @@ def execute_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEN
         return RESULT
 
     if command not in INSTRUCTIONS:
-        if command == ".":
-            command = list(INSTRUCTIONS.keys())[1]
+        if command == "." and INSTRUCTIONS:
+            command = list(INSTRUCTIONS.keys())[0]
+        else:
+            print(f"[NMAKE] Target '{command}' not found")
+            RESULT["failed"] += 1
+            RESULT["last_returncode"] = 1
+            return RESULT
 
     SYS_TIME_TOTAL = 0
     for dependency in DEPENDENCIES.get(command, []):
-        result = execute_command(dependency)
+        result = execute_instructions(
+            dependency,
+            INSTRUCTIONS,
+            DEPENDENCIES,
+            INSTRUCTIONS_OS,
+            breakpointer,
+            sequencial,
+            stream,
+            pardon
+        )
 
-        if pardon:
-            SYS_TIME_TOTAL += result["sys_time"]
-            RESULT["runned"] += result["runned"]
-            RESULT["success"] += result["success"]
-            RESULT["failed"] += result["failed"]
-            RESULT["last_command"] = result["last_command"]
-            RESULT["last_returncode"] = result["last_returncode"]
-        else:
-            if result["failed"] >= 1:
-                SYS_TIME_TOTAL += result["sys_time"]
-                RESULT["runned"] += result["runned"]
-                RESULT["success"] += result["success"]
-                RESULT["failed"] += result["failed"]
-                RESULT["last_command"] = result["last_command"]
-                RESULT["last_returncode"] = result["last_returncode"]
+        SYS_TIME_TOTAL += result["sys_time"]
+        RESULT["runned"] += result["runned"]
+        RESULT["success"] += result["success"]
+        RESULT["failed"] += result["failed"]
+        RESULT["last_command"] = result["last_command"]
+        RESULT["last_returncode"] = result["last_returncode"]
 
-                print(f"{BOLD}[NMAKE] Dependency execution interrupted due to fails. {result['success']}/{result['runned']} commands succeeded.{RESET}")
-                print(f"{DIM}[NMAKE] [In order to ignore any dependency fails run with the --pardon flag]{RESET}")
-                return RESULT
+        if result["failed"] >= 1 and not pardon:
+            print(
+                f"{BOLD}[NMAKE] Dependency execution interrupted "
+                f"due to fails.{RESET}"
+            )
+
+            RESULT["sys_time"] += SYS_TIME_TOTAL
+            return RESULT
 
     result = execute_command(command)
     SYS_TIME_TOTAL += result["sys_time"]

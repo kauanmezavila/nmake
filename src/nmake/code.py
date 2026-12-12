@@ -30,7 +30,7 @@ def smart_decode(data: str):
     if data.split("$%$")[0] == "zlib":
         payload = zlib.decompress(payload)
 
-    elif data.split("$%$")[9] == "lzma":
+    elif data.split("$%$")[0] == "lzma":
         payload = lzma.decompress(payload)
 
     return payload.decode("utf-8")

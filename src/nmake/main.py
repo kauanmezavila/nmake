@@ -31,7 +31,7 @@ def main():
         "--version",
         action="version",
         help="Shows the version",
-        version="KML nMake 0.4.1" + VERSION_TEXT,
+        version="KML nMake 0.4.2" + VERSION_TEXT,
     )
 
     parser.add_argument(

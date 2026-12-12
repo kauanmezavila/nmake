@@ -8,7 +8,7 @@ install: clean ??linux
 compile:
 	pipx uninstall $(NAME) && pipx install -f . || pipx install -f .
 
-clean: ??windows
+clean: test
 	echo 'Cleaning...' 
 	echo 'Cleaned'
 	echo 'Success'
