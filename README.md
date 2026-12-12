@@ -2,6 +2,7 @@
   <h1>nMake</h1>
   <p>A newer and aesthetic Make command for modern development</p>
   <p><b>v0.4.3: The Makefile companion</b></p>
+  <img src="imgs/banner.png">
 </div>
 
 # What it is
