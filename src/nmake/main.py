@@ -31,7 +31,7 @@ def main():
         "--version",
         action="version",
         help="Shows the version",
-        version="KML nMake 0.4.2" + VERSION_TEXT,
+        version="KML nMake 0.4.3" + VERSION_TEXT,
     )
 
     parser.add_argument(
@@ -52,15 +52,15 @@ def main():
     parser.add_argument(
         "-i",
         "--interrupt",
-        action="store_false",
-        help="Break execution on first failure"
+        action="store_true",
+        help="Disable break execution on first failure"
     )
 
     parser.add_argument(
         "-s",
         "--sequential",
         action="store_true",
-        help="Execute commands sequentially with each one return"
+        help="Execute commands with each one return"
     )
 
     parser.add_argument(
