@@ -344,3 +344,97 @@ def create_instructions(command: str, INSTRUCTIONS: dict[str, list[str]], DEPEND
 
     FINAL = " && ".join(x for xs in RESULT for x in xs)
     return FINAL
+
+
+def lookup_instructions(INSTRUCTIONS: dict[str, list[str]], DEPENDENCIES: dict[str, list[str]], INSTRUCTIONS_OS: dict[str, list[str]], path: Path, command=None):
+    USER_OS = INSTRUCTIONS_OS.get(platform.system().lower(), [])
+    ALL_OS = INSTRUCTIONS_OS.get("all", [])
+
+    def check(command, parents=None):
+        parents = parents or set()
+
+        if command in parents:
+            return {
+                "command": command,
+                "compatible": False,
+                "error": "circular dependency",
+                "steps": [],
+                "dependencies": []
+            }
+
+        if command not in INSTRUCTIONS:
+            return {
+                "command": command,
+                "compatible": False,
+                "error": "not found",
+                "steps": [],
+                "dependencies": []
+            }
+
+        COMMAND_OS = [
+            OS
+            for OS, COMMANDS in INSTRUCTIONS_OS.items()
+            if command in COMMANDS
+        ]
+
+        dependencies = [
+            check(dependency, parents | {command})
+            for dependency in DEPENDENCIES.get(command, [])
+        ]
+
+        compatible = (
+            (command in USER_OS or command in ALL_OS)
+            and all(dependency["compatible"] for dependency in dependencies)
+        )
+
+        return {
+            "command": command,
+            "compatible": compatible,
+            "error": None,
+            "os": "/".join(COMMAND_OS) or "unknown",
+            "steps": INSTRUCTIONS[command],
+            "dependencies": dependencies
+        }
+
+    def display(node, prefix="", last=True):
+        branch = "└── " if last else "├── "
+        STATUS = GREEN + "V" + RESET if node["compatible"] else RED + "X" + RESET
+
+        os_name = node.get("error") or node.get("os", "unknown")
+
+        print(f"{prefix}{branch}[{STATUS}] {node['command']} ({os_name})")
+
+        CHILDREN = (
+            [("step", step) for step in node["steps"]]
+            + [("dependency", dependency) for dependency in node["dependencies"]]
+        )
+
+        child_prefix = prefix + ("    " if last else "│   ")
+
+        for i, (kind, child) in enumerate(CHILDREN):
+            is_last = i == len(CHILDREN) - 1
+
+            if kind == "step":
+                branch = "└── " if is_last else "├── "
+                print(f"{child_prefix}{branch}{DIM}$ {child}{RESET}")
+            else:
+                display(child, child_prefix, is_last)
+
+    COMMANDS = [command] if command else list(INSTRUCTIONS.keys())
+    RESULTS = []
+
+    MAKEFILE_PATH = Path(path / "Makefile")
+
+    print(
+        f"{BOLD}Look Up on the Makefile "
+        f"({platform.system()}){RESET}\n\n{MAKEFILE_PATH}"
+    )
+
+    for target in COMMANDS:
+        if not target:
+            continue
+
+        RESULTS.append(check(target))
+
+    for i, result in enumerate(RESULTS):
+        display(result, last=i == len(RESULTS) - 1)

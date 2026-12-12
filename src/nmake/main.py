@@ -31,7 +31,7 @@ def main():
         "--version",
         action="version",
         help="Shows the version",
-        version="KML nMake 0.4.0" + VERSION_TEXT,
+        version="KML nMake 0.4.1" + VERSION_TEXT,
     )
 
     parser.add_argument(
@@ -89,10 +89,17 @@ def main():
         help="Get NCF codes from your Makefiles or other"
     )
 
+    parser.add_argument(
+        "-l",
+        "--look",
+        action="store_true",
+        help="See the commands and it dependencies"
+    )
+
     args = parser.parse_args()
 
-    if not args.code and not args.encode:
-        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(args.dir if args.dir else Path(".").resolve())
+    if not args.code and not args.encode and not args.look:
+        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(Path(args.dir) if args.dir else Path(".").resolve())
         RESULT = execute_instructions(args.command, INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS, breakpointer=args.interrupt, sequencial=args.sequential, stream=args.buffered, pardon=args.pardon)
 
         print("Real Time:   ", format_time(perf_counter_ns()- REAL_START))
@@ -100,7 +107,7 @@ def main():
 
         sys.exit(RESULT["last_returncode"] if RESULT["last_returncode"] != 0 else 0)
 
-    elif args.code and not args.encode:
+    elif args.code and not args.encode and not args.look:
         RESULT = execute_code(args.code, stream=args.buffered)
 
         print("\n")
@@ -109,11 +116,15 @@ def main():
 
         sys.exit(RESULT["returncode"] if RESULT["returncode"] != 0 else 0)
 
-    elif not args.code and args.encode:
-        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(args.dir if args.dir else Path(".").resolve())
+    elif not args.code and args.encode and not args.look:
+        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(Path(args.dir) if args.dir else Path(".").resolve())
         RESULT = create_instructions(args.command, INSTRUCTIONS, DEPENDENCIES)
 
         ENCODED = smart_encode(RESULT)
         print(f"\n{BOLD}Algorithm:{RESET + GREEN}", ENCODED['algorithm'])
         print(f"{RESET + BOLD}Size delta:{RESET + GREEN}", (ENCODED['original_size'] - ENCODED['compressed_size']), f"{RESET + DIM}{ENCODED['original_size']}/{ENCODED['compressed_size']}")
         print(f"{RESET + BOLD}NCF Payload:{RESET}\n-{GREEN}", f"'{ENCODED['payload']}'" + RESET)
+
+    elif args.look and not args.code and not args.encode:
+        INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS = parse_makefile(Path(args.dir) if args.dir else Path(".").resolve())
+        RESULT = lookup_instructions(INSTRUCTIONS, DEPENDENCIES, INSTRUCTIONS_OS, Path(args.dir) if args.dir else Path(".").resolve())

@@ -1,7 +1,7 @@
 <div align="center">
   <h1>nMake</h1>
   <p>A newer and aesthetic Make command for modern development</p>
-  <p><b>v0.4.0: The OS reader</b></p>
+  <p><b>v0.4.1: The Makefile companion</b></p>
 </div>
 
 # What it is
@@ -32,6 +32,7 @@ Obvious it can't be EXACTLY like the Make command but with new features, but i w
 - Support to comments
 - **Commands alloweds only on certain OS's**
 - Run commands by code (a command in code format so it can be shared)
+- Lookup Makefiles
 
 # What it WILL do
 
